@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use OpenApi\Attributes as OA;
 
 /**
  * Модель заказа.
@@ -36,6 +37,21 @@ use Illuminate\Support\Carbon;
  * @method static Builder|static byCustomer(int $customerId) Фильтрация по клиенту
  * @method static Builder|static byDateRange(?string $from, ?string $to) Фильтрация по диапазону дат
  */
+#[OA\Schema(
+    schema: 'Order',
+    title: 'Заказ',
+    description: 'Модель заказа',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', description: 'Идентификатор заказа', example: 1),
+        new OA\Property(property: 'customer_id', type: 'integer', description: 'Идентификатор клиента', example: 1),
+        new OA\Property(property: 'status', ref: '#/components/schemas/OrderStatus', description: 'Статус заказа'),
+        new OA\Property(property: 'total_amount', type: 'string', description: 'Общая сумма заказа', example: '4500.00'),
+        new OA\Property(property: 'confirmed_at', type: 'string', format: 'date-time', description: 'Дата подтверждения', nullable: true, example: '2026-03-24T12:00:00.000000Z'),
+        new OA\Property(property: 'shipped_at', type: 'string', format: 'date-time', description: 'Дата отправки', nullable: true, example: null),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time', description: 'Дата создания', example: '2026-03-24T10:00:00.000000Z'),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', description: 'Дата обновления', example: '2026-03-24T10:00:00.000000Z'),
+    ],
+)]
 class Order extends Model
 {
     use HasFactory;

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use OpenApi\Attributes as OA;
 
 /**
  * Модель товара.
@@ -30,6 +31,19 @@ use Illuminate\Support\Carbon;
  * @method static Builder|static byCategory(string $category) Фильтрация по категории
  * @method static Builder|static search(string $search) Поиск по названию и артикулу
  */
+#[OA\Schema(
+    schema: 'Product',
+    title: 'Товар',
+    description: 'Модель товара',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', description: 'Идентификатор товара', example: 1),
+        new OA\Property(property: 'name', type: 'string', description: 'Наименование товара', example: 'Масляный фильтр'),
+        new OA\Property(property: 'sku', type: 'string', description: 'Артикул товара', example: 'FIL-OIL-001'),
+        new OA\Property(property: 'price', type: 'string', description: 'Цена товара', example: '450.00'),
+        new OA\Property(property: 'stock_quantity', type: 'integer', description: 'Количество на складе', example: 100),
+        new OA\Property(property: 'category', type: 'string', description: 'Категория товара', example: 'Фильтры'),
+    ],
+)]
 class Product extends Model
 {
     use HasFactory;

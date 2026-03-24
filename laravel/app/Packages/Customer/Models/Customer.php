@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use OpenApi\Attributes as OA;
 
 /**
  * Модель клиента.
@@ -24,6 +25,17 @@ use Illuminate\Support\Carbon;
  *
  * @property-read Collection<int, Order> $orders Заказы клиента
  */
+#[OA\Schema(
+    schema: 'Customer',
+    title: 'Клиент',
+    description: 'Модель клиента',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', description: 'Идентификатор клиента', example: 1),
+        new OA\Property(property: 'name', type: 'string', description: 'Имя клиента', example: 'Иванов Иван Иванович'),
+        new OA\Property(property: 'email', type: 'string', format: 'email', description: 'Электронная почта', example: 'ivanov@example.com'),
+        new OA\Property(property: 'phone', type: 'string', description: 'Телефон', nullable: true, example: '+7 (999) 123-45-67'),
+    ],
+)]
 class Customer extends Model
 {
     use HasFactory;

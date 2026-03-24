@@ -4,9 +4,18 @@ declare(strict_types=1);
 
 namespace App\Packages\Order\Enums;
 
+use OpenApi\Attributes as OA;
+
 /**
  * Статусы заказа.
  */
+#[OA\Schema(
+    schema: 'OrderStatus',
+    title: 'Статус заказа',
+    description: 'Допустимые статусы заказа. Переходы: new→confirmed/cancelled, confirmed→processing/cancelled, processing→shipped, shipped→completed.',
+    type: 'string',
+    enum: ['new', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled'],
+)]
 enum OrderStatus: string
 {
     case New = 'new';

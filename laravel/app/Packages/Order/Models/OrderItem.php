@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use OpenApi\Attributes as OA;
 
 /**
  * Модель позиции заказа.
@@ -26,6 +27,19 @@ use Illuminate\Support\Carbon;
  * @property-read Order $order Заказ
  * @property-read Product $product Товар
  */
+#[OA\Schema(
+    schema: 'OrderItem',
+    title: 'Позиция заказа',
+    description: 'Модель позиции заказа',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', description: 'Идентификатор позиции', example: 1),
+        new OA\Property(property: 'order_id', type: 'integer', description: 'Идентификатор заказа', example: 1),
+        new OA\Property(property: 'product_id', type: 'integer', description: 'Идентификатор товара', example: 5),
+        new OA\Property(property: 'quantity', type: 'integer', description: 'Количество', example: 2),
+        new OA\Property(property: 'unit_price', type: 'string', description: 'Цена за единицу', example: '450.00'),
+        new OA\Property(property: 'total_price', type: 'string', description: 'Общая стоимость позиции', example: '900.00'),
+    ],
+)]
 class OrderItem extends Model
 {
     use HasFactory;

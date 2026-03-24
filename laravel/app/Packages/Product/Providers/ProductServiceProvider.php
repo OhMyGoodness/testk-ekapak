@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Packages\Product\Providers;
 
-use App\Packages\Product\Http\Controllers\ProductController;
 use App\Packages\Product\Repositories\ProductRepository;
 use App\Packages\Product\Repositories\ProductRepositoryInterface;
 use App\Packages\Product\Services\ProductService;
@@ -37,8 +36,6 @@ class ProductServiceProvider extends ServiceProvider
     {
         Route::prefix('api/v1')
             ->middleware('api')
-            ->group(function (): void {
-                Route::get('products', [ProductController::class, 'index']);
-            });
+            ->group(__DIR__ . '/../Routes/api_v1.php');
     }
 }

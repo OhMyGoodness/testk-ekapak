@@ -1,0 +1,862 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "API сервиса управления заказами",
+        "description": "REST API для управления товарами, заказами и клиентами",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api/v1",
+            "description": "Основной сервер API"
+        }
+    ],
+    "paths": {
+        "/orders": {
+            "get": {
+                "tags": [
+                    "Заказы"
+                ],
+                "summary": "Список заказов",
+                "description": "Возвращает пагинированный список заказов с возможностью фильтрации по статусу, клиенту и диапазону дат.",
+                "operationId": "a78072c1d2ae5c86e22dc4ff54b7dd24",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Фильтр по статусу",
+                        "required": false,
+                        "schema": {
+                            "$ref": "#/components/schemas/OrderStatus"
+                        }
+                    },
+                    {
+                        "name": "customer_id",
+                        "in": "query",
+                        "description": "Фильтр по идентификатору клиента",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "date_from",
+                        "in": "query",
+                        "description": "Дата начала периода",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "date_to",
+                        "in": "query",
+                        "description": "Дата конца периода",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Количество элементов на странице",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Номер страницы",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Список заказов",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderCollection"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Ошибка валидации",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Заказы"
+                ],
+                "summary": "Создание заказа",
+                "description": "Создаёт новый заказ. Списывает остатки товаров со склада. Rate limit: 10 запросов в минуту.",
+                "operationId": "3f1c1f3006fccb6a90d8088d1d022912",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateOrderRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Заказ создан",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Клиент или товар не найден",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotFoundError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Ошибка валидации или недостаточно товара на складе",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Превышен лимит запросов"
+                    }
+                }
+            }
+        },
+        "/orders/{id}": {
+            "get": {
+                "tags": [
+                    "Заказы"
+                ],
+                "summary": "Детали заказа",
+                "description": "Возвращает детальную информацию о заказе, включая клиента и позиции.",
+                "operationId": "d72a86be2c0e58042902302161f0f345",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Идентификатор заказа",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Детали заказа",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Заказ не найден",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotFoundError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/orders/{id}/status": {
+            "patch": {
+                "tags": [
+                    "Заказы"
+                ],
+                "summary": "Обновление статуса заказа",
+                "description": "Обновляет статус заказа. Допустимые переходы: new→confirmed/cancelled, confirmed→processing/cancelled, processing→shipped, shipped→completed.",
+                "operationId": "f6a2c4dae3945a38ebbc1d723d7750ae",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Идентификатор заказа",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateOrderStatusRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Статус обновлён",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Заказ не найден",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotFoundError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Недопустимый переход статуса",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/products": {
+            "get": {
+                "tags": [
+                    "Товары"
+                ],
+                "summary": "Список товаров",
+                "description": "Возвращает пагинированный список товаров с возможностью фильтрации по категории и поиска по наименованию/артикулу.",
+                "operationId": "be92ad3019d719ccb50c66e212028543",
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "description": "Фильтр по категории",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Поиск по наименованию или артикулу",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Количество элементов на странице",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Номер страницы",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Список товаров",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductCollection"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Ошибка валидации",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "CustomerResource": {
+                "title": "Ресурс клиента",
+                "description": "API-представление клиента. Поля соответствуют модели Customer.",
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Customer"
+                    }
+                ]
+            },
+            "Customer": {
+                "title": "Клиент",
+                "description": "Модель клиента",
+                "properties": {
+                    "id": {
+                        "description": "Идентификатор клиента",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "description": "Имя клиента",
+                        "type": "string",
+                        "example": "Иванов Иван Иванович"
+                    },
+                    "email": {
+                        "description": "Электронная почта",
+                        "type": "string",
+                        "format": "email",
+                        "example": "ivanov@example.com"
+                    },
+                    "phone": {
+                        "description": "Телефон",
+                        "type": "string",
+                        "example": "+7 (999) 123-45-67",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "OrderStatus": {
+                "title": "Статус заказа",
+                "description": "Допустимые статусы заказа. Переходы: new→confirmed/cancelled, confirmed→processing/cancelled, processing→shipped, shipped→completed.",
+                "type": "string",
+                "enum": [
+                    "new",
+                    "confirmed",
+                    "processing",
+                    "shipped",
+                    "completed",
+                    "cancelled"
+                ]
+            },
+            "CreateOrderRequest": {
+                "title": "Запрос на создание заказа",
+                "description": "Данные для создания нового заказа",
+                "required": [
+                    "customer_id",
+                    "items"
+                ],
+                "properties": {
+                    "customer_id": {
+                        "description": "Идентификатор клиента",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "items": {
+                        "description": "Позиции заказа",
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "product_id",
+                                "quantity"
+                            ],
+                            "properties": {
+                                "product_id": {
+                                    "description": "Идентификатор товара",
+                                    "type": "integer",
+                                    "example": 5
+                                },
+                                "quantity": {
+                                    "description": "Количество",
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "example": 2
+                                }
+                            },
+                            "type": "object"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "GetOrdersRequest": {
+                "title": "Параметры запроса списка заказов",
+                "description": "Фильтры и пагинация для получения списка заказов",
+                "properties": {
+                    "status": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/OrderStatus"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Фильтр по статусу"
+                    },
+                    "customer_id": {
+                        "description": "Фильтр по идентификатору клиента",
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "date_from": {
+                        "description": "Дата начала периода",
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-01-01",
+                        "nullable": true
+                    },
+                    "date_to": {
+                        "description": "Дата конца периода",
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-31",
+                        "nullable": true
+                    },
+                    "per_page": {
+                        "description": "Количество элементов на странице",
+                        "type": "integer",
+                        "maximum": 100,
+                        "minimum": 1,
+                        "example": 15,
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "UpdateOrderStatusRequest": {
+                "title": "Запрос на обновление статуса заказа",
+                "description": "Данные для изменения статуса заказа",
+                "required": [
+                    "status"
+                ],
+                "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/OrderStatus"
+                    }
+                },
+                "type": "object"
+            },
+            "OrderCollection": {
+                "title": "Список заказов",
+                "description": "Пагинированный список заказов",
+                "properties": {
+                    "data": {
+                        "description": "Массив заказов",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderResource"
+                        }
+                    },
+                    "links": {
+                        "$ref": "#/components/schemas/PaginationLinks"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "type": "object"
+            },
+            "OrderItemResource": {
+                "title": "Ресурс позиции заказа",
+                "description": "API-представление позиции заказа. Наследует свойства модели OrderItem (order_id не возвращается), добавляет наименование товара из связи.",
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/OrderItem"
+                    },
+                    {
+                        "properties": {
+                            "product_name": {
+                                "description": "Наименование товара (из связи Product)",
+                                "type": "string",
+                                "example": "Масляный фильтр"
+                            }
+                        },
+                        "type": "object"
+                    }
+                ]
+            },
+            "OrderResource": {
+                "title": "Ресурс заказа",
+                "description": "API-представление заказа. Наследует свойства модели Order (customer_id и updated_at не возвращаются), добавляет вложенные объекты клиента и позиций.",
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Order"
+                    },
+                    {
+                        "properties": {
+                            "customer": {
+                                "$ref": "#/components/schemas/CustomerResource"
+                            },
+                            "items": {
+                                "description": "Позиции заказа",
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/OrderItemResource"
+                                }
+                            }
+                        },
+                        "type": "object"
+                    }
+                ]
+            },
+            "Order": {
+                "title": "Заказ",
+                "description": "Модель заказа",
+                "properties": {
+                    "id": {
+                        "description": "Идентификатор заказа",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "customer_id": {
+                        "description": "Идентификатор клиента",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/OrderStatus"
+                    },
+                    "total_amount": {
+                        "description": "Общая сумма заказа",
+                        "type": "string",
+                        "example": "4500.00"
+                    },
+                    "confirmed_at": {
+                        "description": "Дата подтверждения",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-03-24T12:00:00.000000Z",
+                        "nullable": true
+                    },
+                    "shipped_at": {
+                        "description": "Дата отправки",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": null,
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "description": "Дата создания",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-03-24T10:00:00.000000Z"
+                    },
+                    "updated_at": {
+                        "description": "Дата обновления",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-03-24T10:00:00.000000Z"
+                    }
+                },
+                "type": "object"
+            },
+            "OrderItem": {
+                "title": "Позиция заказа",
+                "description": "Модель позиции заказа",
+                "properties": {
+                    "id": {
+                        "description": "Идентификатор позиции",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "order_id": {
+                        "description": "Идентификатор заказа",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "product_id": {
+                        "description": "Идентификатор товара",
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "quantity": {
+                        "description": "Количество",
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "unit_price": {
+                        "description": "Цена за единицу",
+                        "type": "string",
+                        "example": "450.00"
+                    },
+                    "total_price": {
+                        "description": "Общая стоимость позиции",
+                        "type": "string",
+                        "example": "900.00"
+                    }
+                },
+                "type": "object"
+            },
+            "GetProductsRequest": {
+                "title": "Параметры запроса списка товаров",
+                "description": "Фильтры и пагинация для получения списка товаров",
+                "properties": {
+                    "category": {
+                        "description": "Фильтр по категории",
+                        "type": "string",
+                        "example": "Фильтры",
+                        "nullable": true
+                    },
+                    "search": {
+                        "description": "Поиск по наименованию или артикулу",
+                        "type": "string",
+                        "example": "масляный",
+                        "nullable": true
+                    },
+                    "per_page": {
+                        "description": "Количество элементов на странице",
+                        "type": "integer",
+                        "maximum": 100,
+                        "minimum": 1,
+                        "example": 15,
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "ProductCollection": {
+                "title": "Список товаров",
+                "description": "Пагинированный список товаров",
+                "properties": {
+                    "data": {
+                        "description": "Массив товаров",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProductResource"
+                        }
+                    },
+                    "links": {
+                        "$ref": "#/components/schemas/PaginationLinks"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                },
+                "type": "object"
+            },
+            "ProductResource": {
+                "title": "Ресурс товара",
+                "description": "API-представление товара. Поля соответствуют модели Product.",
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Product"
+                    }
+                ]
+            },
+            "Product": {
+                "title": "Товар",
+                "description": "Модель товара",
+                "properties": {
+                    "id": {
+                        "description": "Идентификатор товара",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "description": "Наименование товара",
+                        "type": "string",
+                        "example": "Масляный фильтр"
+                    },
+                    "sku": {
+                        "description": "Артикул товара",
+                        "type": "string",
+                        "example": "FIL-OIL-001"
+                    },
+                    "price": {
+                        "description": "Цена товара",
+                        "type": "string",
+                        "example": "450.00"
+                    },
+                    "stock_quantity": {
+                        "description": "Количество на складе",
+                        "type": "integer",
+                        "example": 100
+                    },
+                    "category": {
+                        "description": "Категория товара",
+                        "type": "string",
+                        "example": "Фильтры"
+                    }
+                },
+                "type": "object"
+            },
+            "PaginationLinks": {
+                "title": "Ссылки пагинации",
+                "properties": {
+                    "first": {
+                        "description": "Ссылка на первую страницу",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "last": {
+                        "description": "Ссылка на последнюю страницу",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "prev": {
+                        "description": "Ссылка на предыдущую страницу",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "next": {
+                        "description": "Ссылка на следующую страницу",
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "PaginationMeta": {
+                "title": "Метаданные пагинации",
+                "properties": {
+                    "current_page": {
+                        "description": "Текущая страница",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "from": {
+                        "description": "Номер первого элемента на странице",
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "last_page": {
+                        "description": "Номер последней страницы",
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "per_page": {
+                        "description": "Количество элементов на странице",
+                        "type": "integer",
+                        "example": 15
+                    },
+                    "to": {
+                        "description": "Номер последнего элемента на странице",
+                        "type": "integer",
+                        "example": 15,
+                        "nullable": true
+                    },
+                    "total": {
+                        "description": "Общее количество элементов",
+                        "type": "integer",
+                        "example": 42
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationError": {
+                "title": "Ошибка валидации",
+                "description": "Ответ при ошибке валидации (422)",
+                "properties": {
+                    "message": {
+                        "description": "Сообщение об ошибке",
+                        "type": "string",
+                        "example": "Переданные данные не прошли валидацию."
+                    },
+                    "errors": {
+                        "description": "Ошибки по полям",
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "NotFoundError": {
+                "title": "Ресурс не найден",
+                "description": "Ответ при отсутствии ресурса (404)",
+                "properties": {
+                    "message": {
+                        "description": "Сообщение об ошибке",
+                        "type": "string",
+                        "example": "Ресурс не найден."
+                    }
+                },
+                "type": "object"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Заказы",
+            "description": "Заказы"
+        },
+        {
+            "name": "Товары",
+            "description": "Товары"
+        }
+    ]
+}
