@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Packages\Order\Models;
 
 use App\Packages\Customer\Models\Customer;
-use App\Packages\Export\Models\OrderExport;
 use App\Packages\Order\Enums\OrderStatus;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,7 +30,6 @@ use OpenApi\Attributes as OA;
  *
  * @property-read Customer $customer Клиент
  * @property-read Collection<int, OrderItem> $items Позиции заказа
- * @property-read Collection<int, OrderExport> $exports Экспорты заказа
  *
  * @method static Builder|static byStatus(OrderStatus $status) Фильтрация по статусу
  * @method static Builder|static byCustomer(int $customerId) Фильтрация по клиенту
@@ -98,16 +96,6 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
-    }
-
-    /**
-     * Связь: экспорты заказа.
-     *
-     * @return HasMany<OrderExport, $this>
-     */
-    public function exports(): HasMany
-    {
-        return $this->hasMany(OrderExport::class);
     }
 
     /**

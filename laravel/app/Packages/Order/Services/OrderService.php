@@ -12,8 +12,10 @@ use App\Packages\Order\Enums\OrderStatus;
 use App\Packages\Order\Events\OrderConfirmed;
 use App\Packages\Order\Exceptions\InvalidStatusTransitionException;
 use App\Packages\Order\Repositories\OrderRepositoryInterface;
+use App\Packages\Product\Exceptions\InsufficientStockException;
 use App\Packages\Product\Repositories\ProductRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,12 +38,12 @@ class OrderService implements OrderServiceInterface
      * @param CreateOrderDto $dto Данные для создания заказа.
      * @return OrderDto
      *
-     * @throws \App\Packages\Product\Exceptions\InsufficientStockException Если товара недостаточно на складе.
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException Если товар не найден.
+     * @throws InsufficientStockException Если товара недостаточно на складе.
+     * @throws ModelNotFoundException Если товар не найден.
      */
     public function create(CreateOrderDto $dto): OrderDto
     {
-        $order = DB::transaction(function () use ($dto) {
+        return DB::transaction(function () use ($dto): OrderDto {
             $itemsData = [];
             $totalAmount = 0;
 
@@ -61,37 +63,30 @@ class OrderService implements OrderServiceInterface
                 ];
             }
 
-            $order = $this->orderRepository->create([
-                'customer_id'  => $dto->customerId,
-                'status'       => OrderStatus::New->value,
-                'total_amount' => $totalAmount,
-            ]);
+            $order = $this->orderRepository->createWithItems(
+                orderData: [
+                    'customer_id'  => $dto->customerId,
+                    'status'       => OrderStatus::New->value,
+                    'total_amount' => $totalAmount,
+                ],
+                itemsData: $itemsData,
+            );
 
-            foreach ($itemsData as $itemData) {
-                $order->items()->create($itemData);
-            }
-
-            $order->update(['total_amount' => $totalAmount]);
-
-            return $this->orderRepository->getById($order->id);
+            return OrderDto::fromModel($order);
         });
-
-        return OrderDto::fromModel($order);
     }
 
     /**
-     * Возвращает заказ по идентификатору.
+     * Возвращает заказ по идентификатору с загруженными связями.
      *
      * @param int $id Идентификатор заказа.
      * @return OrderDto
      *
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException Если заказ не найден.
+     * @throws ModelNotFoundException Если заказ не найден.
      */
     public function getById(int $id): OrderDto
     {
-        $order = $this->orderRepository->getById($id);
-
-        return OrderDto::fromModel($order);
+        return OrderDto::fromModel($this->orderRepository->getById($id));
     }
 
     /**
@@ -113,7 +108,7 @@ class OrderService implements OrderServiceInterface
      * @return OrderDto
      *
      * @throws InvalidStatusTransitionException Если переход между статусами недопустим.
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException Если заказ не найден.
+     * @throws ModelNotFoundException Если заказ не найден.
      */
     public function updateStatus(UpdateOrderStatusDto $dto): OrderDto
     {
@@ -131,7 +126,7 @@ class OrderService implements OrderServiceInterface
             $extra['shipped_at'] = now();
         }
 
-        $order = $this->orderRepository->updateStatus($dto->orderId, $dto->newStatus->value, $extra);
+        $order = $this->orderRepository->updateStatus($order, $dto->newStatus->value, $extra);
 
         if ($dto->newStatus === OrderStatus::Confirmed) {
             event(new OrderConfirmed($order));

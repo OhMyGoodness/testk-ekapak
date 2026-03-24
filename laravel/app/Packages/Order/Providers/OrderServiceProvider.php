@@ -8,13 +8,12 @@ use App\Packages\Order\Repositories\OrderRepository;
 use App\Packages\Order\Repositories\OrderRepositoryInterface;
 use App\Packages\Order\Services\OrderService;
 use App\Packages\Order\Services\OrderServiceInterface;
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\ServiceProvider;
+use App\Packages\Shared\Providers\PackageServiceProvider;
 
 /**
  * Сервис-провайдер пакета Order.
  */
-class OrderServiceProvider extends ServiceProvider
+class OrderServiceProvider extends PackageServiceProvider
 {
     /**
      * Регистрирует привязки репозиториев и сервисов пакета Order.
@@ -34,8 +33,6 @@ class OrderServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Route::prefix('api/v1')
-            ->middleware('api')
-            ->group(__DIR__ . '/../Routes/api_v1.php');
+        $this->registerApiRoutes(__DIR__ . '/../Routes/api_v1.php');
     }
 }

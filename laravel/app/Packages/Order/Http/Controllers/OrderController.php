@@ -15,7 +15,6 @@ use App\Packages\Order\Http\Requests\GetOrdersRequest;
 use App\Packages\Order\Http\Requests\UpdateOrderStatusRequest;
 use App\Packages\Order\Http\Resources\OrderCollection;
 use App\Packages\Order\Http\Resources\OrderResource;
-use App\Packages\Order\Models\Order;
 use App\Packages\Order\Services\OrderServiceInterface;
 use App\Packages\Product\Exceptions\InsufficientStockException;
 use App\Packages\Shared\Http\Controllers\Controller;
@@ -77,9 +76,7 @@ class OrderController extends Controller
             items: $items,
         );
 
-        $orderDto = $this->orderService->create($createDto);
-
-        $order = Order::with(['items.product', 'customer'])->findOrFail($orderDto->id);
+        $order = $this->orderService->create($createDto);
 
         return (new OrderResource($order))->response()->setStatusCode(201);
     }
@@ -152,9 +149,7 @@ class OrderController extends Controller
     )]
     public function show(int $id): OrderResource
     {
-        $order = Order::with(['items.product', 'customer'])->findOrFail($id);
-
-        return new OrderResource($order);
+        return new OrderResource($this->orderService->getById($id));
     }
 
     /**
@@ -194,9 +189,7 @@ class OrderController extends Controller
             newStatus: OrderStatus::from($request->validated('status')),
         );
 
-        $this->orderService->updateStatus($dto);
-
-        $order = Order::with(['items.product', 'customer'])->findOrFail($id);
+        $order = $this->orderService->updateStatus($dto);
 
         return new OrderResource($order);
     }

@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Packages\Order\Http\Resources;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\ResourceCollection;
+use App\Packages\Shared\Http\Resources\BaseResourceCollection;
 use OpenApi\Attributes as OA;
 
 /**
@@ -21,7 +20,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta', description: 'Метаданные пагинации'),
     ],
 )]
-class OrderCollection extends ResourceCollection
+class OrderCollection extends BaseResourceCollection
 {
     /**
      * Класс ресурса для элементов коллекции.
@@ -29,17 +28,4 @@ class OrderCollection extends ResourceCollection
      * @var class-string
      */
     public $collects = OrderResource::class;
-
-    /**
-     * Преобразует коллекцию в массив.
-     *
-     * @param Request $request HTTP-запрос.
-     * @return array<string, mixed>
-     */
-    public function toArray(Request $request): array
-    {
-        return [
-            'data' => $this->collection,
-        ];
-    }
 }

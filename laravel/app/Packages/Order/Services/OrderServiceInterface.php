@@ -30,7 +30,7 @@ interface OrderServiceInterface
     public function create(CreateOrderDto $dto): OrderDto;
 
     /**
-     * Возвращает заказ по идентификатору.
+     * Возвращает заказ по идентификатору с загруженными связями.
      *
      * @param int $id Идентификатор заказа.
      * @return OrderDto

@@ -25,6 +25,26 @@ class OrderRepository implements OrderRepositoryInterface
     }
 
     /**
+     * Создаёт заказ вместе с позициями в одной операции и загружает связи items.product и customer.
+     *
+     * @param array<string, mixed> $orderData Атрибуты заказа.
+     * @param array<int, array<string, mixed>> $itemsData Массив данных позиций заказа.
+     * @return Order
+     */
+    public function createWithItems(array $orderData, array $itemsData): Order
+    {
+        $order = Order::create($orderData);
+
+        foreach ($itemsData as $item) {
+            $order->items()->create($item);
+        }
+
+        $order->load(['items.product', 'customer']);
+
+        return $order;
+    }
+
+    /**
      * Возвращает заказ по идентификатору с загруженными связями items.product и customer.
      *
      * @param int $id Идентификатор заказа.
@@ -66,18 +86,15 @@ class OrderRepository implements OrderRepositoryInterface
     }
 
     /**
-     * Обновляет статус заказа и дополнительные поля, возвращает заказ с загруженными связями.
+     * Обновляет статус переданного заказа и дополнительные поля, перезагружает связи.
      *
-     * @param int $id Идентификатор заказа.
+     * @param Order $order Модель заказа.
      * @param string $status Новый статус.
      * @param array<string, mixed> $extra Дополнительные поля.
      * @return Order
-     *
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException Если заказ не найден.
      */
-    public function updateStatus(int $id, string $status, array $extra = []): Order
+    public function updateStatus(Order $order, string $status, array $extra = []): Order
     {
-        $order = Order::findOrFail($id);
         $order->update(array_merge(['status' => $status], $extra));
         $order->load(['items.product', 'customer']);
 

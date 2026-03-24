@@ -23,6 +23,15 @@ interface OrderRepositoryInterface
     public function create(array $attributes): Order;
 
     /**
+     * Создаёт заказ вместе с позициями в одной операции и загружает связи.
+     *
+     * @param array<string, mixed> $orderData Атрибуты заказа.
+     * @param array<int, array<string, mixed>> $itemsData Массив данных позиций заказа.
+     * @return Order
+     */
+    public function createWithItems(array $orderData, array $itemsData): Order;
+
+    /**
      * Возвращает заказ по идентификатору с загруженными связями.
      *
      * @param int $id Идентификатор заказа.
@@ -41,16 +50,14 @@ interface OrderRepositoryInterface
     public function getList(OrderListFilterDto $filter): LengthAwarePaginator;
 
     /**
-     * Обновляет статус заказа и дополнительные поля.
+     * Обновляет статус переданного заказа и дополнительные поля.
      *
-     * @param int $id Идентификатор заказа.
+     * @param Order $order Модель заказа.
      * @param string $status Новый статус.
      * @param array<string, mixed> $extra Дополнительные поля.
      * @return Order
-     *
-     * @throws ModelNotFoundException Если заказ не найден.
      */
-    public function updateStatus(int $id, string $status, array $extra = []): Order;
+    public function updateStatus(Order $order, string $status, array $extra = []): Order;
 
     /**
      * Возвращает заказ по идентификатору или бросает исключение.

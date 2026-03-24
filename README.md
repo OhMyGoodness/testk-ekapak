@@ -1,59 +1,162 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Ekapak — API сервиса управления заказами
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API-сервис для управления заказами автозапчастей. Построен на принципах DDD с модульной архитектурой пакетов.
 
-## About Laravel
+## Стек технологий
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **PHP 8.4** + **Laravel 12**
+- **MariaDB 11** — основная база данных
+- **Redis 7** — кеширование, очереди, сессии
+- **Docker** + **Docker Compose** — контейнеризация
+- **Supervisor** — управление PHP-FPM и воркером очередей
+- **Nginx** — веб-сервер
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Архитектура
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Проект построен по принципам **DDD** (Domain-Driven Design). Доменная логика организована в автономные пакеты, каждый из которых содержит все свои слои:
 
-## Learning Laravel
+```
+app/Packages/
+├── Shared/          # Общие абстракции (базовый контроллер, контракт репозитория)
+├── Product/         # Пакет товаров (модель, репозиторий, сервис, DTO, HTTP)
+├── Customer/        # Пакет клиентов (модель, репозиторий, ресурс)
+├── Order/           # Пакет заказов (модель, enum, репозиторий, сервис, DTO, HTTP, события)
+└── Export/          # Пакет экспорта (модель, enum, репозиторий, джоба, слушатель)
+```
+## Требования
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+- [Docker](https://docs.docker.com/get-docker/)
+- [Docker Compose](https://docs.docker.com/compose/install/)
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Запуск проекта
 
-## Laravel Sponsors
+### 1. Клонировать репозиторий
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+git clone <repository-url>
+```
 
-### Premium Partners
+### 2. Поднять контейнеры
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```bash
+cd _dev
+docker-compose up -d
+```
 
-## Contributing
+> При первом запуске контейнер автоматически:
+> - создаёт `.env` из `.env.example` (если `.env` отсутствует)
+> - генерирует `APP_KEY` (`php artisan key:generate`)
+> - создаёт символическую ссылку storage (`php artisan storage:link`)
+> - запускает миграции и сидеры (`php artisan migrate --force --seed`)
+>
+> Для кастомных настроек скопируйте `.env.example` вручную и отредактируйте **до** запуска контейнеров.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Это поднимет контейнеры:
+- `ekapak_app` — PHP-FPM 8.4 + Supervisor (PHP-FPM + queue worker)
+- `ekapak_nginx` — Nginx (порт **8080**)
+- `ekapak_mariadb` — MariaDB 11 (порт **3306**)
+- `ekapak_redis` — Redis 7 (порт **6379**)
+- `ekapak_composer` — установка зависимостей
 
-## Code of Conduct
+Миграции и сидеры запускаются автоматически при старте контейнера. Тестовые данные:
+- ~20 товаров автозапчастей в 5 категориях (Двигатель, Тормоза, Подвеска, Электрика, Фильтры)
+- 5 клиентов
+- 10 заказов с позициями
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 3. Проверить работу
 
-## Security Vulnerabilities
+```bash
+curl http://localhost:8080/api/v1/products
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Очередь
 
-## License
+Воркер очередей запускается автоматически через Supervisor внутри контейнера `ekapak_app`. Ручной запуск не требуется.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+При необходимости можно запустить воркер вручную:
+
+```bash
+docker exec ekapak_app php artisan queue:work redis --tries=3
+```
+
+## Запуск тестов
+
+```bash
+docker exec ekapak_app php artisan test
+```
+
+## API Endpoints
+
+Базовый URL: `http://localhost:8080/api/v1`
+
+### Товары
+
+| Метод | URL | Описание |
+|-------|-----|----------|
+| GET | `/products` | Список товаров с фильтрацией и пагинацией |
+
+**Параметры запроса (GET /products):**
+- `category` — фильтр по категории
+- `search` — поиск по названию и SKU (ILIKE)
+- `per_page` — количество на страницу (1-100)
+
+### Заказы
+
+| Метод | URL | Описание |
+|-------|-----|----------|
+| POST | `/orders` | Создание заказа |
+| GET | `/orders` | Список заказов с фильтрацией |
+| GET | `/orders/{id}` | Детали заказа |
+| PATCH | `/orders/{id}/status` | Обновление статуса заказа |
+
+**POST /orders** — создание заказа:
+```json
+{
+  "customer_id": 1,
+  "items": [
+    { "product_id": 1, "quantity": 2 },
+    { "product_id": 3, "quantity": 1 }
+  ]
+}
+```
+
+**GET /orders** — параметры фильтрации:
+- `status` — фильтр по статусу (new, confirmed, processing, shipped, completed, cancelled)
+- `customer_id` — фильтр по клиенту
+- `date_from`, `date_to` — фильтр по дате
+- `per_page` — количество на страницу
+
+**PATCH /orders/{id}/status** — обновление статуса:
+```json
+{
+  "status": "confirmed"
+}
+```
+
+### Статусы заказа
+
+Допустимые переходы:
+- `new` → `confirmed`, `cancelled`
+- `confirmed` → `processing`, `cancelled`
+- `processing` → `shipped`
+- `shipped` → `completed`
+
+При переходе в `confirmed` автоматически создаётся задача экспорта заказа во внешнюю систему.
+
+### Авторизация
+
+В проекте **не реализована авторизация и аутентификация пользователей**. Все API-эндпоинты доступны без токена. Проект демонстрирует архитектуру и бизнес-логику, но не предназначен для использования в продакшене без добавления механизма авторизации (например, Laravel Sanctum или Passport).
+
+### Rate Limiting
+
+`POST /orders` — 10 запросов в минуту по IP.
+
+## Swagger-документация
+
+Генерация документации:
+
+```bash
+docker exec ekapak_app php artisan l5-swagger:generate
+```
+
+Документация доступна по адресу: `http://localhost:8080/api/documentation`

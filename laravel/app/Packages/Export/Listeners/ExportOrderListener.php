@@ -38,6 +38,6 @@ class ExportOrderListener
             'attempts' => 0,
         ]);
 
-        ExportOrderJob::dispatch($event->order, $export->id);
+        ExportOrderJob::dispatch($event->order->id, $export->id);
     }
 }

@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Packages\Product\Models;
 
-use App\Packages\Order\Models\OrderItem;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use OpenApi\Attributes as OA;
 
@@ -25,8 +22,6 @@ use OpenApi\Attributes as OA;
  * @property string $category Категория
  * @property Carbon $created_at Дата создания
  * @property Carbon $updated_at Дата обновления
- *
- * @property-read Collection<int, OrderItem> $orderItems Позиции заказов
  *
  * @method static Builder|static byCategory(string $category) Фильтрация по категории
  * @method static Builder|static search(string $search) Поиск по названию и артикулу
@@ -71,16 +66,6 @@ class Product extends Model
     }
 
     /**
-     * Связь: позиции заказов, содержащие данный товар.
-     *
-     * @return HasMany<OrderItem, $this>
-     */
-    public function orderItems(): HasMany
-    {
-        return $this->hasMany(OrderItem::class);
-    }
-
-    /**
      * Скоуп фильтрации по категории.
      *
      * @param Builder<static> $query
@@ -102,8 +87,8 @@ class Product extends Model
     public function scopeSearch(Builder $query, string $search): Builder
     {
         return $query->where(function (Builder $q) use ($search): void {
-            $q->whereRaw('name ILIKE ?', ["%{$search}%"])
-              ->orWhereRaw('sku ILIKE ?', ["%{$search}%"]);
+            $q->where('name', 'LIKE', "%{$search}%")
+              ->orWhere('sku', 'LIKE', "%{$search}%");
         });
     }
 

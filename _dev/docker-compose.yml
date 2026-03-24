@@ -11,8 +11,12 @@ services:
     networks:
       - ekapak
     depends_on:
-      - mariadb
-      - redis
+      mariadb:
+        condition: service_started
+      redis:
+        condition: service_started
+      composer:
+        condition: service_completed_successfully
 
   nginx:
     image: nginx:alpine
@@ -34,13 +38,14 @@ services:
     restart: unless-stopped
     environment:
       MARIADB_DATABASE: ekapak
-      MARIADB_USER: ekapak
-      MARIADB_PASSWORD: secret
-      MARIADB_ROOT_PASSWORD: secret
+      MARIADB_USER: root
+      MARIADB_PASSWORD: root
+      MARIADB_ROOT_PASSWORD: root
     ports:
       - "3306:3306"
     volumes:
       - ./db:/var/lib/mysql
+      - ./mariadb-init:/docker-entrypoint-initdb.d
     networks:
       - ekapak
 

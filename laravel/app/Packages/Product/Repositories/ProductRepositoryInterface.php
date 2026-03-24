@@ -43,11 +43,4 @@ interface ProductRepositoryInterface
      * @throws ModelNotFoundException Если товар не найден.
      */
     public function findOrFail(int $id): Product;
-
-    /**
-     * Очищает кеш списка товаров.
-     *
-     * @return void
-     */
-    public function clearListCache(): void;
 }
