@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Packages\Product\Models;
 
+use App\Packages\Order\Models\OrderItem;
+use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Модель товара.
@@ -18,8 +22,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $price Цена
  * @property int $stock_quantity Количество на складе
  * @property string $category Категория
- * @property \Illuminate\Support\Carbon $created_at Дата создания
- * @property \Illuminate\Support\Carbon $updated_at Дата обновления
+ * @property Carbon $created_at Дата создания
+ * @property Carbon $updated_at Дата обновления
+ *
+ * @property-read Collection<int, OrderItem> $orderItems Позиции заказов
+ *
+ * @method static Builder|static byCategory(string $category) Фильтрация по категории
+ * @method static Builder|static search(string $search) Поиск по названию и артикулу
  */
 class Product extends Model
 {
@@ -50,11 +59,11 @@ class Product extends Model
     /**
      * Связь: позиции заказов, содержащие данный товар.
      *
-     * @return HasMany<\App\Packages\Order\Models\OrderItem>
+     * @return HasMany<OrderItem, $this>
      */
     public function orderItems(): HasMany
     {
-        return $this->hasMany(\App\Packages\Order\Models\OrderItem::class);
+        return $this->hasMany(OrderItem::class);
     }
 
     /**
@@ -85,10 +94,12 @@ class Product extends Model
     }
 
     /**
-     * @return \Database\Factories\ProductFactory
+     * Создание экземпляра фабрики для модели.
+     *
+     * @return ProductFactory
      */
-    protected static function newFactory(): \Database\Factories\ProductFactory
+    protected static function newFactory(): ProductFactory
     {
-        return \Database\Factories\ProductFactory::new();
+        return ProductFactory::new();
     }
 }

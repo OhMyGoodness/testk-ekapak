@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Packages\Order\Models;
 
+use App\Packages\Customer\Models\Customer;
+use App\Packages\Export\Models\OrderExport;
 use App\Packages\Order\Enums\OrderStatus;
+use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Модель заказа.
@@ -18,10 +23,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $customer_id Идентификатор клиента
  * @property OrderStatus $status Статус заказа
  * @property string $total_amount Сумма заказа
- * @property \Illuminate\Support\Carbon|null $confirmed_at Дата подтверждения
- * @property \Illuminate\Support\Carbon|null $shipped_at Дата отгрузки
- * @property \Illuminate\Support\Carbon $created_at Дата создания
- * @property \Illuminate\Support\Carbon $updated_at Дата обновления
+ * @property Carbon|null $confirmed_at Дата подтверждения
+ * @property Carbon|null $shipped_at Дата отгрузки
+ * @property Carbon $created_at Дата создания
+ * @property Carbon $updated_at Дата обновления
+ *
+ * @property-read Customer $customer Клиент
+ * @property-read Collection<int, OrderItem> $items Позиции заказа
+ * @property-read Collection<int, OrderExport> $exports Экспорты заказа
+ *
+ * @method static Builder|static byStatus(OrderStatus $status) Фильтрация по статусу
+ * @method static Builder|static byCustomer(int $customerId) Фильтрация по клиенту
+ * @method static Builder|static byDateRange(?string $from, ?string $to) Фильтрация по диапазону дат
  */
 class Order extends Model
 {
@@ -54,17 +67,17 @@ class Order extends Model
     /**
      * Связь: клиент, оформивший заказ.
      *
-     * @return BelongsTo<\App\Packages\Customer\Models\Customer, static>
+     * @return BelongsTo<Customer, $this>
      */
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(\App\Packages\Customer\Models\Customer::class);
+        return $this->belongsTo(Customer::class);
     }
 
     /**
      * Связь: позиции заказа.
      *
-     * @return HasMany<OrderItem>
+     * @return HasMany<OrderItem, $this>
      */
     public function items(): HasMany
     {
@@ -74,11 +87,11 @@ class Order extends Model
     /**
      * Связь: экспорты заказа.
      *
-     * @return HasMany<\App\Packages\Export\Models\OrderExport>
+     * @return HasMany<OrderExport, $this>
      */
     public function exports(): HasMany
     {
-        return $this->hasMany(\App\Packages\Export\Models\OrderExport::class);
+        return $this->hasMany(OrderExport::class);
     }
 
     /**
@@ -127,10 +140,12 @@ class Order extends Model
     }
 
     /**
-     * @return \Database\Factories\OrderFactory
+     * Создание экземпляра фабрики для модели.
+     *
+     * @return OrderFactory
      */
-    protected static function newFactory(): \Database\Factories\OrderFactory
+    protected static function newFactory(): OrderFactory
     {
-        return \Database\Factories\OrderFactory::new();
+        return OrderFactory::new();
     }
 }

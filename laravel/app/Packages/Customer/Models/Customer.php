@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Packages\Customer\Models;
 
+use App\Packages\Order\Models\Order;
+use Database\Factories\CustomerFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Модель клиента.
@@ -15,8 +19,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name Имя клиента
  * @property string $email Email клиента
  * @property string|null $phone Телефон клиента
- * @property \Illuminate\Support\Carbon $created_at Дата создания
- * @property \Illuminate\Support\Carbon $updated_at Дата обновления
+ * @property Carbon $created_at Дата создания
+ * @property Carbon $updated_at Дата обновления
+ *
+ * @property-read Collection<int, Order> $orders Заказы клиента
  */
 class Customer extends Model
 {
@@ -34,18 +40,20 @@ class Customer extends Model
     /**
      * Связь: заказы клиента.
      *
-     * @return HasMany<\App\Packages\Order\Models\Order>
+     * @return HasMany<Order, $this>
      */
     public function orders(): HasMany
     {
-        return $this->hasMany(\App\Packages\Order\Models\Order::class);
+        return $this->hasMany(Order::class);
     }
 
     /**
-     * @return \Database\Factories\CustomerFactory
+     * Создание экземпляра фабрики для модели.
+     *
+     * @return CustomerFactory
      */
-    protected static function newFactory(): \Database\Factories\CustomerFactory
+    protected static function newFactory(): CustomerFactory
     {
-        return \Database\Factories\CustomerFactory::new();
+        return CustomerFactory::new();
     }
 }

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Packages\Order\Models;
 
+use App\Packages\Product\Models\Product;
+use Database\Factories\OrderItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Модель позиции заказа.
@@ -17,8 +20,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $quantity Количество
  * @property string $unit_price Цена за единицу
  * @property string $total_price Общая стоимость позиции
- * @property \Illuminate\Support\Carbon $created_at Дата создания
- * @property \Illuminate\Support\Carbon $updated_at Дата обновления
+ * @property Carbon $created_at Дата создания
+ * @property Carbon $updated_at Дата обновления
+ *
+ * @property-read Order $order Заказ
+ * @property-read Product $product Товар
  */
 class OrderItem extends Model
 {
@@ -50,7 +56,7 @@ class OrderItem extends Model
     /**
      * Связь: заказ, к которому относится позиция.
      *
-     * @return BelongsTo<Order, static>
+     * @return BelongsTo<Order, $this>
      */
     public function order(): BelongsTo
     {
@@ -60,18 +66,20 @@ class OrderItem extends Model
     /**
      * Связь: товар в позиции заказа.
      *
-     * @return BelongsTo<\App\Packages\Product\Models\Product, static>
+     * @return BelongsTo<Product, $this>
      */
     public function product(): BelongsTo
     {
-        return $this->belongsTo(\App\Packages\Product\Models\Product::class);
+        return $this->belongsTo(Product::class);
     }
 
     /**
-     * @return \Database\Factories\OrderItemFactory
+     * Создание экземпляра фабрики для модели.
+     *
+     * @return OrderItemFactory
      */
-    protected static function newFactory(): \Database\Factories\OrderItemFactory
+    protected static function newFactory(): OrderItemFactory
     {
-        return \Database\Factories\OrderItemFactory::new();
+        return OrderItemFactory::new();
     }
 }
